@@ -1,8 +1,9 @@
 import { can } from "../ui.js";
 import { airApi } from "./api.js";
 import { hour } from "./clock.js";
+import { basisNames } from "./labels.js";
 import { attempt, formValues, head, note, notice } from "./layout.js";
-import { newOrder, orderCard, toRequest } from "./orders.js";
+import { newOrder, orderCard, swapPanel, toRequest } from "./orders.js";
 import { preference, select } from "./state.js";
 import { focusSlot, slots } from "./timetable.js";
 
@@ -14,6 +15,7 @@ export async function dispatch(root) {
   const current = points.find(point => point.hour === selected);
   const mutable = can("operator", "admin");
   const signer = can("admin");
+  const published = board.filter(order => order.state === "published");
   root.classList.add("air-work");
   root.innerHTML = head("开阀排程", "演示调度", "班前先选整点预算。发布会逐小时检查共享气量与回路复位。")
     + `<section class="timeboard"><h2>下一周期 · R${forecast.revision}</h2>${slots(points, selected)}</section>
@@ -23,6 +25,7 @@ export async function dispatch(root) {
       ${board.map(order => orderCard(order, mutable, signer)).join("") || '<p class="empty">暂无档期，可从右侧登记一场演示。</p>'}
       </section><aside class="air-pane"><h2>添加演示档期</h2>
       ${mutable && circuits.length ? newOrder(circuits, selected) : "<p>当前可查阅档期和预算。</p>"}
+      ${signer ? "<h2>换档</h2>" + swapPanel(published) : ""}
       ${notice}</aside></div>`;
   for (const button of root.querySelectorAll("[data-hour]")) {
     button.onclick = async () => {
@@ -34,9 +37,9 @@ export async function dispatch(root) {
     };
   }
   const redraw = (control, operation, message) => attempt(root, control, async () => {
-    await operation();
+    const result = await operation();
     await dispatch(root);
-    note(root, message);
+    note(root, typeof message === "function" ? message(result) : message);
   });
   const form = root.querySelector("[data-draft]");
   if (form) form.onsubmit = redraw(form.querySelector("button"),
@@ -50,6 +53,18 @@ export async function dispatch(root) {
   }
   for (const control of root.querySelectorAll("[data-cancel]")) {
     control.onclick = redraw(control, () => airApi.cancel(control.dataset.cancel), "开阀令已撤销，共用预算已释放。");
+  }
+  const swapForm = root.querySelector("[data-swap]");
+  if (swapForm) swapForm.onsubmit = redraw(swapForm.querySelector("button"),
+    () => airApi.swap(formValues(swapForm)), result => {
+      const pair = result.orders.map(order => `${order.code} 替下 ${order.replaces_code}`).join("，");
+      return result.swapped ? `两场已一起换档：${pair}。` : `两场此前已对调（${pair}），未重复出令。`;
+    });
+  for (const usage of root.querySelectorAll("[data-usage]")) {
+    usage.onsubmit = redraw(usage.querySelector("button"), () => airApi.recordUsage({
+      dispatch_code: usage.dataset.usage,
+      measured_lpm: Number(formValues(usage).measured_lpm),
+    }), result => `已登记实测，${result.circuit_code} 当前估值 ${result.estimate_lpm} L/min（${basisNames[result.basis]}，${result.samples} 场）。`);
   }
   for (const link of root.querySelectorAll("[data-card]")) link.onclick = () => select("card", link.dataset.card);
 }

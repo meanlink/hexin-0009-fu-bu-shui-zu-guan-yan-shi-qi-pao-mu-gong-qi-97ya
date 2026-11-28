@@ -39,3 +39,13 @@ class DispatchForm(DispatchAdjustment):
     code: Code
     circuit_code: Code
     title: str = Field(min_length=2, max_length=100)
+
+
+class SwapForm(BaseModel):
+    first: Code
+    second: Code
+
+
+class UsageForm(BaseModel):
+    dispatch_code: Code
+    measured_lpm: int = Field(ge=1, le=700)

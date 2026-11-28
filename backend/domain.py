@@ -5,8 +5,11 @@ from airlock.demo import seed
 from airlock.dispatch import add, adjust, board
 from airlock.forecasting import calculate, current_forecast
 from airlock.release import cancel, opening_card, publish
-from airlock.schemas import CircuitForm, DispatchAdjustment, DispatchForm, ReadingForm
+from airlock.schemas import CircuitForm, DispatchAdjustment, DispatchForm, ReadingForm, SwapForm, UsageForm
+from airlock.swap import swap
 from airlock.telemetry import check_series, control, readings, record
+from airlock.usage import board as usage_board
+from airlock.usage import record_usage
 from infra.auth import access
 from infra.db import tx
 from infra.queue import enqueue
@@ -66,6 +69,24 @@ def dispatch_index():
 def make_dispatch(form: DispatchForm):
     with tx() as db:
         return add(db, form)
+
+
+@router.post("/dispatch/swap", status_code=201)
+def swap_dispatch(form: SwapForm, user=Depends(supervisor)):
+    with tx() as db:
+        return swap(db, form, user["email"])
+
+
+@router.get("/usage")
+def usage_index():
+    with tx() as db:
+        return usage_board(db)
+
+
+@router.post("/usage", status_code=201)
+def add_usage(form: UsageForm, user=Depends(operator)):
+    with tx() as db:
+        return record_usage(db, form, user["email"])
 
 
 @router.patch("/dispatch/{code}", dependencies=[Depends(operator)])

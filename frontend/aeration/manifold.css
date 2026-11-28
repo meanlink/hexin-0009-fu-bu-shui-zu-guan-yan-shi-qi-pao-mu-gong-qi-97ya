@@ -33,3 +33,9 @@
 .hour-signoffs li { display: grid; gap: .35rem; padding: .6rem 0; border-block-start: 1px solid var(--line); }
 .hour-signoffs span { color: var(--muted); }
 .canceled-status { color: var(--error); padding: .65rem; font-weight: 800; }
+.swap-lineage { color: var(--accent); padding-inline: 1.05rem; font-size: .86rem; }
+.shift-order .swap-lineage { padding-inline: 0; margin: .15rem 0 0; }
+.swap-panel { margin: .4rem 0 .8rem; }
+.swap-panel summary { color: var(--accent); cursor: pointer; font-size: .86rem; }
+.swap-panel .air-form { margin-top: .7rem; }
+.swap-hint { font-size: .78rem; }

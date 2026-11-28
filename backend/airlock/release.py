@@ -84,4 +84,13 @@ def opening_card(db, code):
            WHERE h.dispatch_code = %s ORDER BY h.hour""",
         (code,),
     )
-    return {"dispatch": dispatch, "hours": hours}
+    lineage = {"replaces": None, "replaced_by": None}
+    if dispatch["replaces_code"]:
+        lineage["replaces"] = db.one(
+            "SELECT code, title, starts, state FROM dispatches WHERE code = %s",
+            (dispatch["replaces_code"],),
+        )
+    lineage["replaced_by"] = db.one(
+        "SELECT code, title, starts, state FROM dispatches WHERE replaces_code = %s", (code,),
+    )
+    return {"dispatch": dispatch, "hours": hours, "lineage": lineage}

@@ -15,5 +15,8 @@ export const airApi = {
   adjust: (code, body) => api(path(code), {method: "PATCH", body}),
   publish: code => api(path(code) + "/publish", post()),
   cancel: code => api(path(code) + "/cancel", post()),
+  swap: body => api("/dispatch/swap", post(body)),
+  usage: () => api("/usage"),
+  recordUsage: body => api("/usage", post(body)),
   opening: code => api("/opening/" + encodeURIComponent(code)),
 };

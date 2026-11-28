@@ -14,12 +14,17 @@ export async function opening(root) {
     root.innerHTML = banner + '<h2>待签发</h2><p>发布开阀令后，本页为当班员显示相应步骤。</p>';
     return;
   }
-  const {dispatch, hours} = await airApi.opening(code);
+  const {dispatch, hours, lineage} = await airApi.opening(code);
   const canceled = dispatch.state === "canceled";
+  const replaces = lineage?.replaces;
+  const replacedBy = lineage?.replaced_by;
+  const lineageNote = (replaces ? `<p class="swap-lineage">本令替下 ${esc(replaces.code)}（原 ${day(replaces.starts)} ${hour(replaces.starts)} 开场，旧令已撤下）。</p>` : "")
+    + (replacedBy ? `<p class="swap-lineage">本令已被 ${esc(replacedBy.code)} 替下，该场改至 ${day(replacedBy.starts)} ${hour(replacedBy.starts)} 开场。</p>` : "");
   root.innerHTML = banner + `<div class="air-split">
     <section class="opening-ticket">
       <header><span>${esc(dispatch.code)} ｜ ${dispatchNames[dispatch.state]}</span><h2>${esc(dispatch.title)}</h2>
       <p>${day(dispatch.starts)} ${hour(dispatch.starts)} ｜ ${dispatch.duration_hours} 小时</p></header>
+      ${lineageNote}
       ${valve({...dispatch, code: dispatch.circuit_code, name: dispatch.circuit_name})}
       ${canceled ? '<p class="canceled-status">档期已撤销，按此卡开启的授权已失效。</p>' : `<ol class="opening-steps">
       <li>班前核对 ${esc(dispatch.cabinet)}，确认回路 ${esc(dispatch.circuit_code)} 与节目单一致。</li>
